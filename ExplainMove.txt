@@ -1,0 +1,61 @@
+- Xem GameLoop::update
++) Check hoạt ảnh của người chơi có đang di chuyển không, cổng có đang đóng/mở không?
+-> Nếu không thì startTurn của Quái vật
+
+- Xem MummyWhite/Red_ScorpionWhite/Red::startTurn
++) Hàm này gán movesRemaining của mummy = 2
++) còn con scorpion gán = 1
+
+- Tiếp tụctrong GameLoop::update thì đang trạng thái Turn của Enemy
++) Frame 1: Gọi hàm mummy->decideMove
+/ Bên trong decideMove kiểm tra movesRemaining (đang 2) > 0 và isMoving (đang là false) -> đúng
+-> Hàm thực hiện di chuyển (ngang/dọc)
+nó gọi moveTo(), bật cờ m_isMoving = true
+và trừ đi số lượt đi: movesRemaining-- (còn 1)
+-> Hàm kết thúc
+
++) Frame 2, 3, 4,...: Vòng lặp game vẫn tiếp tục, và vẫn đang trạn thái Turn của Enemy
+-> Vẫn gọi hàm mummy->decideMove ở mỗi Frame
+Nhưng bên trong decideMove, có check điều kiện if (movesRemaining <= 0 || isMoving()) return;
+sẽ bị kích hoạt bởi isMoving() đang là true -> Hàm thoát ra lập tức
+Trong khi đó, mummy->udate(dt) sẽ từ từ dịch chuyển hình ảnh con Mummy đến ô đích
+
++) Giả sử ở frame 5: Mummy đã đến ô đích
+-> hàm mummy->update() nhận thấy và tắt flag m_isMoving = false
+
++) Frame 6 (Ngay sau khi đến đích):
+vòng lặp game vẫn ở EnemyTurn và lại gọi mummy->decideMove(),
+lúc này điều kiện movesRemaining = 1 > 0 và isMoving() đang là false -> đúng
+-> hàm lại thực hiện di chuyển, bắt đầu lượt di chuyển thứ 2.
+-> Lại bật cờ m_isMoving = true và movesRemaining = 0
+
+
+Kết thúc lượt:
+- Sau khi mummy đi xong 2 lượt và flag m_isMoving = false
+- Ở frame tiếp theo, hàm allEnemiesFinished() sẽ được kiểm tra
+(điều kiện movesRemaining <= 0 && !m_isMoving đúng) và chuyển sang lượt của Player (Explorer)
+
+
+
+- Mỗi Frame ở đây là do hàm GameLoop::run()
+Hàm đó có vòng lặp while(window.isOpen() && !isGameOver) tạo nên các frame
+trong while có sf::Time dt = clock.restart() để đo thời gian của các frame trước
+và mỗi frame đều có:
+    handleEvents(); // 1. Xử lý input
+    update(dt);     // 2. Cập nhật logic game
+    draw();         // 3. Vẽ lại mọi thứ
+
+
+Trong đó:
+handleEvents(): xử lý input của người chơi (bàn phím/đóng nút cửa sổ) để xử lý ra màn hình
+update(dt):
+- Di chuyển nhân vật 1 đoạn nhỏ
+- Kiểm tra xem quái vật có nên di chuyển không
+- Cập nhật chỉ số của hoạt ảnh
+- Kiểm tra điều kiện thắng/thua
+- Biến dt(delta time) cho biết chính xác bao nhiêu thời gian đã trôi qua kể từ frame trước,
+giúp chuyển động của game mượt mà và kh phụ thuộc vào tốc độ xử lý của máy tính
+draw(): Sau khi mọi tính toán logic xong thì nó sẽ xóa sạch màn hình của frame cũ và vẽ Lại
+toàn bộ trạng thái mới của game lên màn hình
+
+

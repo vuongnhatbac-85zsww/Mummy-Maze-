@@ -1,0 +1,73 @@
+// MummyWhite: Ưu tiên di chuyển ngang
+void MummyWhite::decideMove(const Explorer& player, const GameState& gameState) {
+    if (movesRemaining <= 0 || isMoving()) return;
+
+    sf::Vector2i playerPos  = player.getPosition();
+    sf::Vector2i currentPos = getPosition();
+
+    // Thử di chuyển ngang
+    sf::Vector2i nextHorizontalPos = currentPos;
+    nextHorizontalPos.y += 2 * sign(playerPos.y - currentPos.y);
+    if (currentPos.y != playerPos.y && isMoveValid(nextHorizontalPos, gameState)) {
+        moveTo(nextHorizontalPos, gameState);
+        movesRemaining--;
+        return; // Đã di chuyển, xong
+    }
+
+    // Thử di chuyển dọc
+    sf::Vector2i nextVerticalPos = currentPos;
+    nextVerticalPos.x += 2 * sign(playerPos.x - currentPos.x);
+    if (currentPos.x != playerPos.x && isMoveValid(nextVerticalPos, gameState)) {
+        moveTo(nextVerticalPos, gameState);
+        movesRemaining--;
+        return; // Đã di chuyển, xong
+    }
+
+    // Nếu không thể di chuyển cả ngang và dọc, hãy bỏ lượt
+    movesRemaining--;
+}
+
+
+* Code: if (movesRemaining <= 0 || isMoving()) return;
+- Check :
++) movesRemaining <= 0: Quái vật đã hết số nước đi trong lượt này chưa? (Xác ướp có 2 nước đi mỗi lượt).
++) isMoving(): Quái vật có đang trong quá trình di chuyển từ ô này sang ô khác không?
+- Nếu một trong hai điều kiện này là đúng,
+    hàm sẽ return ngay lập tức, tức là không làm gì cả.
+    Điều này ngăn quái vật di chuyển khi chưa đến lượt hoặc khi hoạt ảnh di chuyển trước đó chưa kết thúc.
+
+* Code: sf::Vector2i playerPos  = player.getPosition();
+        sf::Vector2i currentPos = getPosition();
+- Hàm lấy tọa độ trên lưới của Player và của quái vật (tọa độ logic)
+
+* Code: sf::Vector2i nextHorizontalPos = currentPos;
+        nextHorizontalPos.y += 2 * sign(playerPos.y - currentPos.y);
+- nextHorizontalPos = currentPos;: Tạo một biến tạm để tính toán vị trí
+            tiếp theo mà không làm thay đổi vị trí hiện tại của quái vật.
+- playerPos.y - currentPos.y:
++) Phép trừ này xác định hướng tương đối theo trục Y (ngang).
+    Nếu > 0, người chơi ở bên phải.
+    Nếu < 0, người chơi ở bên trái.
+    Nếu = 0, cả hai đang cùng một cột.
++) sign(...): Hàm này chuẩn hóa kết quả trên thành 1 (phải), -1 (trái), hoặc 0 (cùng cột).
++) * 2: cấu trúc mê cung của bạn có các ô đường đi và ô tường xen kẽ.
+    Để di chuyển từ một ô đường đi (. có tọa độ lẻ) sang ô đường đi bên cạnh,
+    phải "nhảy" qua một ô tường (% có tọa độ chẵn). Vì vậy, tọa độ sẽ thay đổi 2 đơn vị.
++) nextHorizontalPos.y += ...: Cộng kết quả vào tọa độ y để có được ô đích cần di chuyển tới.
+
+* Code: if (currentPos.y != playerPos.y && isMoveValid(nextHorizontalPos, gameState)) {
+    moveTo(nextHorizontalPos, gameState);
+    movesRemaining--;
+    return; // Đã di chuyển, xong
+}
+- currentPos.y != playerPos.y:
++) Điều kiện này đảm bảo quái vật chỉ di chuyển ngang khi nó và người chơi chưa cùng một cột.
+- isMoveValid(nextHorizontalPos, gameState):
++) Gọi hàm kiểm tra xem ô đích (nextHorizontalPos) có hợp lệ không (có bị tường hay cổng đóng chặn không).
+-> Nếu thỏa 2 điều kiện thì:
++) Bắt đầu di chuyển đến ô đích
++) Trừ 1 nước đi
+
+
+
+
